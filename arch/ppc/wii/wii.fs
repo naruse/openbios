@@ -247,6 +247,10 @@ variable keyboard-phandle 0 keyboard-phandle !
 
   \ The Mac OS ROM boot script refuses machines that are not "MacRISC".
   " /" find-device
+  \ Have Apple's boot loader (the Trampoline) say what it is doing, on the
+  \ screen and the serial line: on a console that is all there is to see
+  \ between "Off to MacOS" and Mac OS's own picture.
+  1 encode-int " AAPL,debug" property
   " MacRISC" encode-string " MacRISC2" encode-string encode+
     " Power Macintosh" encode-string encode+ " compatible" property
 
