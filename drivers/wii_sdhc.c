@@ -678,7 +678,9 @@ static void ob_wii_sdhc_read_blocks(int *idx) {
         if (len > (SDHC_BUFFER_SIZE / kSDBlockSize))
             len = SDHC_BUFFER_SIZE / kSDBlockSize;
 
-        if (sdhc_command(sdhc, kSDCommandReadMultipleBlock, kSDHCResponseTypeR1, blk, dest, len, 1, NULL)) {
+        // Cards of up to 2 GB are addressed in bytes, the larger ones in blocks.
+        if (sdhc_command(sdhc, kSDCommandReadMultipleBlock, kSDHCResponseTypeR1,
+                         sdhc->is_card_high_capacity ? blk : blk * kSDBlockSize, dest, len, 1, NULL)) {
             SDHC_DPRINTF("error\n");
             RET(0);
         }
