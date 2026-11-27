@@ -461,6 +461,60 @@ variable keyboard-phandle 0 keyboard-phandle !
     finish-device
   finish-device
 
+  \ A PCI bus with a USB controller on it, for Mac OS's own USB software
+  \ (hubs, keyboards, mice, storage: all in the ROM file), which looks for
+  \ its controller on a PCI bus and nowhere else. The bus is the kind a
+  \ beige G3 has, behind a "Grackle" bridge; both it and the controller are
+  \ emulated by the Mac OS kernel add-on (pci.c, ohci.c).
+  \
+  \ The bus's memory space is the emulated device region, address for
+  \ address, so that the controller's registers (at 80000 in it) are where
+  \ the tree says whichever way Mac OS works it out: from "AAPL,address",
+  \ or from "assigned-addresses" through the bridge's "ranges". Its I/O
+  \ space is where a Grackle's is, and unused. Source 21 is the
+  \ controller's interrupt; no Wii device can raise it.
+  " /" find-device
+  new-device
+    " pci" device-name
+    " pci" device-type
+    " grackle" encode-string " compatible" property
+    " MOT,MPC106" model
+    3 encode-int " #address-cells" property
+    2 encode-int " #size-cells" property
+    0 encode-int 0 encode-int encode+ " bus-range" property
+    h# fec00000 encode-int h# 1000 encode-int encode+ " reg" property
+    d# 33333333 encode-int " clock-frequency" property
+    h# 01000000 encode-int 0 encode-int encode+ 0 encode-int encode+
+      h# fe000000 encode-int encode+ 0 encode-int encode+ h# 00800000 encode-int encode+
+      h# 02000000 encode-int encode+ 0 encode-int encode+ h# de000000 encode-int encode+
+      h# de000000 encode-int encode+ 0 encode-int encode+ h# 01000000 encode-int encode+
+      " ranges" property
+
+    new-device
+      " usb" device-name
+      " usb" device-type
+      " pci1033,35" encode-string " pciclass,0c0310" encode-string encode+ " compatible" property
+      " " encode-string " built-in" property
+      h# 1033 encode-int " vendor-id" property
+      h# 0035 encode-int " device-id" property
+      h# 41 encode-int " revision-id" property
+      h# 0c0310 encode-int " class-code" property
+      \ Device 13 of bus 0: its configuration space, then its one region
+      \ of memory space, 4 KB (base address register 10).
+      h# 00006800 encode-int 0 encode-int encode+ 0 encode-int encode+
+        0 encode-int encode+ 0 encode-int encode+
+        h# 02006810 encode-int encode+ 0 encode-int encode+ 0 encode-int encode+
+        0 encode-int encode+ h# 1000 encode-int encode+ " reg" property
+      h# 82006810 encode-int 0 encode-int encode+ h# de080000 encode-int encode+
+        0 encode-int encode+ h# 1000 encode-int encode+ " assigned-addresses" property
+      h# de080000 encode-int " AAPL,address" property
+      d# 21 encode-int " interrupts" property
+      " /interrupt-controller@0c003000" find-dev if
+        encode-int " interrupt-parent" property
+      then
+    finish-device
+  finish-device
+
   \ Mac OS gets a Heathrow in the emulated device region (see wii.h): its
   \ registers are answered by the Mac OS kernel add-on, not by the Flipper
   \ PIC. Done last: the lookups above find the node by its physical unit
