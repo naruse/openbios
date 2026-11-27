@@ -456,6 +456,17 @@ variable keyboard-phandle 0 keyboard-phandle !
         " input index 3 model NoInput" encode-string encode+
         " output device-mask 2 device-match 0 icon-id -16563 index 0 name-id -20525 port-connection 2 port-type 0x6973706B model OutputPort" encode-string encode+
         " output device-mask 2 device-match 2 icon-id -16563 index 1 name-id -20524 port-connection 1 port-type 0x6864706E model OutputPort" encode-string encode+
+        \ And an empty line to end the list. Mac OS's "Apple Audio
+        \ Extension" copies this property and reads lines until it comes
+        \ to an empty one: without it, it went on into whatever lay after
+        \ its copy in memory and took that for more of the list. When
+        \ that was old text with no space in it for a while, it wrote
+        \ over its own stack and Mac OS stopped while starting up, with
+        \ an address error or an illegal instruction in that extension
+        \ (it reads the list only when there is USB). Now and then, by
+        \ what happened to be in memory: every time in black and white
+        \ in Dolphin, once in a few starts on a console.
+        " " encode-string encode+
         " sound-objects" property
       finish-device
     finish-device
