@@ -291,9 +291,33 @@ void * memset(void * s,int c,size_t count)
  * You should not use this function to access IO space, use memcpy_toio()
  * or memcpy_fromio() instead.
  */
+/*
+ * Whole words at a time, where both ends and the length allow it.
+ *
+ * It is four times fewer stores, and on a Wii it is more than speed: its
+ * frame buffer is mapped uncached, and there a store of one byte does not
+ * leave the other three bytes of the word alone. A console that scrolled
+ * its text with byte copies turned every pixel of it into its last byte
+ * (the pale yellow background, ffffcc, into blue, 0000cc: seen on a
+ * console, where Dolphin showed nothing wrong).
+ */
+typedef unsigned int __attribute__((__may_alias__)) copy_word;
+
+#define WORDS_ONLY(dest, src, count) \
+	((((unsigned long)(dest) | (unsigned long)(src) | (count)) & (sizeof(copy_word) - 1)) == 0)
+
 void * memcpy(void * dest,const void *src,size_t count)
 {
 	char *tmp = (char *) dest, *s = (char *) src;
+
+	if (WORDS_ONLY(dest, src, count)) {
+		copy_word *wd = dest;
+		const copy_word *ws = src;
+
+		for (count /= sizeof(copy_word); count--; )
+			*wd++ = *ws++;
+		return dest;
+	}
 
 	while (count--)
 		*tmp++ = *s++;
@@ -312,6 +336,23 @@ void * memcpy(void * dest,const void *src,size_t count)
 void * memmove(void * dest,const void *src,size_t count)
 {
 	char *tmp, *s;
+
+	if (WORDS_ONLY(dest, src, count)) {
+		copy_word *wd = dest;
+		const copy_word *ws = src;
+
+		count /= sizeof(copy_word);
+		if (dest <= src) {
+			while (count--)
+				*wd++ = *ws++;
+		} else {
+			wd += count;
+			ws += count;
+			while (count--)
+				*--wd = *--ws;
+		}
+		return dest;
+	}
 
 	if (dest <= src) {
 		tmp = (char *) dest;
