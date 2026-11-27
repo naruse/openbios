@@ -995,8 +995,22 @@ int ob_usb_ohci_init (const char *path, uint32_t addr)
 	if (!ctrl)
 		return 0;
 
+#ifdef CONFIG_WII
+	/*
+	 * No look at what is plugged in. Nothing here could use it: the
+	 * keyboard below is switched off, and Mac OS 9 starts from the SD
+	 * card. And it costs: with a USB keyboard and mouse in a Wii's rear
+	 * ports the screen stayed black for 24 seconds longer before the
+	 * first text (seen on a console), each device that does not answer
+	 * as this driver expects being waited for by the second. The
+	 * controller itself is still reset and stopped again at quiesce:
+	 * left as the system before us had it, it would go on writing into
+	 * memory that is no longer its own.
+	 */
+#else
 	/* Init ports */
 	usb_poll();
+#endif
 
 	/* Look for a keyboard */
 	/*for (i = 0; i < 128; i++) {
